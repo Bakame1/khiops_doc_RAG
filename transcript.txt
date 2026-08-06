@@ -1,0 +1,385 @@
+[00:00] Retrieval augmented generation is the
+[00:02] way to give your AI agents the ability
+[00:04] to search and leverage your knowledge
+[00:07] and documents, but it feels like there
+[00:09] are a million strategies for RAG out
+[00:11] there. How do you know which is best for
+[00:14] your use case? What even are all the RAG
+[00:17] strategies that we can pick from? And
+[00:19] should we be combining some together? It
+[00:21] gets overwhelming pretty fast when you
+[00:23] try to optimize a rag system for your
+[00:25] use case. But don't worry because I've
+[00:28] got you covered in this video answering
+[00:30] all of those questions for you. Now,
+[00:32] beware. This is a veryformationally
+[00:35] dense video. I want to try a new format
+[00:37] where I have shorter content that's
+[00:39] super valuepacked for you. And so,
+[00:41] please let me know in the comments as
+[00:43] I'm going through any of these rag
+[00:44] strategies if there's one that you want
+[00:46] me to make a dedicated video for. And if
+[00:48] I already have that, I'll link to the
+[00:50] video when I'm covering that strategy
+[00:52] specifically. So the goal that I have
+[00:54] for you right now is just to get you
+[00:56] started thinking about the strategies
+[00:58] that will apply to your use cases and
+[01:01] how you can combine them together
+[01:02] because usually the optimal solution is
+[01:05] going to combine around three to five
+[01:07] rag strategies. So hopefully going into
+[01:09] this you understand rag at least at a
+[01:11] high level. We have our data preparation
+[01:13] phase and the actual retrieval augmented
+[01:16] generation phase. And so for data
+[01:18] preparation, we take our documents, we
+[01:20] chunk them up into bite-sized pieces of
+[01:22] information for our LLM. We embed them
+[01:24] to then put in our vector database or
+[01:27] potentially a knowledge graph, which
+[01:29] I'll talk about later as well. And then
+[01:31] for our query process, this is where we
+[01:33] take a question from a user like what
+[01:35] are the action items from a meeting for
+[01:37] example, very common rag use case. We
+[01:40] embed that query and then we search our
+[01:42] vector database to find similar chunks
+[01:44] that we then pass into the large
+[01:46] language model. So it's able to leverage
+[01:48] that as extra context to augment its
+[01:50] answer. That's why it's called retrieval
+[01:52] augmented generation. And so for example
+[01:54] the action items and the meaning are
+[01:56] XYZ. So that's rag at a high level but
+[01:59] there are so many different ways for us
+[02:00] to one do the data preparation different
+[02:03] chunking strategies and then also the
+[02:05] way that we search the vector database.
+[02:07] There are a million ways to do that.
+[02:08] even storing information in alternate
+[02:10] formats like a knowledge graph. And so
+[02:12] that is what I'm going to cover with you
+[02:14] here. Starting with our number one
+[02:17] re-ranking. This is the first strategy
+[02:19] that I use for almost every rag
+[02:21] implementation. And also as a resource
+[02:23] to go along with all of these
+[02:25] strategies, I have a GitHub repo that
+[02:26] I'll link to below that has a readme
+[02:29] that dives deeper into all of the 11
+[02:31] strategies that we have today. So, some
+[02:34] research in the docs folder, some pseudo
+[02:36] code examples for you to reference, and
+[02:38] then also I have a full implementation
+[02:40] that's not production ready because it's
+[02:42] not ideal to try to combine as many as
+[02:45] possible, but I'm doing this just as a
+[02:47] reference for you. Feel free to give it
+[02:48] to an AI coding assistant to use as a
+[02:50] starting point as well. And so, with
+[02:52] that, reranking. So, with this strategy,
+[02:54] we have a twostep retrieval. First,
+[02:57] we're going to pull a large number of
+[02:59] chunks from our vector database. But
+[03:01] then we're going to use this specialized
+[03:03] reranker model often a cross encoder to
+[03:05] find the ones that are actually relevant
+[03:07] to our query and then just return some
+[03:09] of those. And so in the end, the large
+[03:11] language model only gets a few of the
+[03:12] chunks, but it's the ones that are the
+[03:14] most relevant. And this is so important
+[03:16] because if we were to go to our LLM and
+[03:18] just give it 20, 50 or more chunks right
+[03:20] away, we're going to completely
+[03:21] overwhelm it. And so by having this
+[03:23] specialized model pull in more context
+[03:26] but then reduce it for the LLM, we're
+[03:28] able to consider more knowledge without
+[03:30] overwhelming it. And it is going to be
+[03:31] slightly more expensive because we have
+[03:33] the second model, but it's not that much
+[03:35] more. I love using re-ranking in most of
+[03:37] my rag implementations. And I've got a
+[03:40] code example you can pause and take a
+[03:41] look at right here if you are
+[03:42] interested. I'll have this for each of
+[03:44] the strategies that I cover. Next up, we
+[03:47] have a gentic rag. I've covered this a
+[03:48] ton on my channel before. Link to a
+[03:50] video right here. It's all about giving
+[03:52] our agent the ability to choose how it
+[03:54] searches our knowledge base. Like maybe
+[03:56] it can do a classic semantic search, but
+[03:58] also if it wants to, it can read the
+[04:00] entire text of a single document. And
+[04:02] I'll show you this right now in a live
+[04:04] project. So I'm here in my Neon
+[04:06] dashboard, which is quickly becoming my
+[04:08] go-to for Postgress. And I love using
+[04:10] Postgress with PG Vector for most of my
+[04:13] rag AI agents. And so I have one table
+[04:15] here for our chunks and then another
+[04:17] table that stores the higher level
+[04:19] information each individual document and
+[04:21] my agent can pick and choose where it
+[04:24] searches based on the question. And so
+[04:26] this makes rag very flexible but it is
+[04:29] going to be less predictable as well. So
+[04:31] you want to incorporate a gentic rag
+[04:33] when you have very clear instructions
+[04:35] for when you want to search the
+[04:36] knowledge in the different ways that you
+[04:38] give it. And then also here is a code
+[04:40] example if you want to pause and take a
+[04:41] look at that. Next up, we have knowledge
+[04:44] graphs. Another thing that I've covered
+[04:45] a lot in my content. Link to a video
+[04:47] right here. We're combining traditional
+[04:49] vector search, which is what I showed in
+[04:51] this diagram with a new type of
+[04:53] database, a graph database that stores
+[04:55] entity relationships. So, our agent can
+[04:57] not just do similarity search, but it
+[05:00] can also search through relationships
+[05:02] that we have in all of the entities in
+[05:04] our knowledge. And so you generally end
+[05:06] up with a graph that looks like this
+[05:08] that you're usually using a large
+[05:09] language model to build extracting the
+[05:12] entities and relationships from the raw
+[05:14] text that you feed in. And so knowledge
+[05:16] graphs are fantastic for interconnected
+[05:18] data. But just keep in mind since we're
+[05:19] usually using an LLM to extract from
+[05:21] documents. It's going to be a lot slower
+[05:23] and more expensive to create our
+[05:25] knowledge graphs. And so take a look at
+[05:27] this. This is the pseudo code if you
+[05:28] want to see an example using graffiti
+[05:30] which is my favorite library for working
+[05:32] with knowledge graphs. Next, we have
+[05:34] contextual retrieval, which is something
+[05:35] that Anthropic has done a lot of
+[05:37] research on. They have some very
+[05:39] enticing statistics for how much it
+[05:41] helps with the general retrieval
+[05:43] process. And so, what we're doing is
+[05:45] we're using a large language model to
+[05:47] enrich each chunk with information that
+[05:49] we put at the start that describes how
+[05:51] the chunk fits with the rest of the
+[05:53] document. So, back in my Neon dashboard,
+[05:55] I'll show you what this looks like in a
+[05:57] real database. And so, for all of the
+[05:58] chunks that I have stored here, if I
+[06:00] click into any one of them, take a look
+[06:02] at this. we have this text that is
+[06:03] prepended that describes how this
+[06:06] specific chunk fits with the document.
+[06:08] And then we have the triple dash and
+[06:10] then the content of the actual chunk.
+[06:12] And so this is embedded along with the
+[06:14] rest of the information for every chunk
+[06:16] that we have. So there's just more
+[06:18] context with everything that we store.
+[06:20] But we're using a large language model
+[06:22] to create every chunk now. And so it's
+[06:23] going to be a lot slower and more
+[06:24] expensive like knowledge graphs. Next is
+[06:27] query expansion. This is one of the
+[06:29] simplest. All we're doing here is taking
+[06:31] the user query and before we send it
+[06:33] into the search, we are using a large
+[06:35] language model to expand the query to
+[06:38] make it more specific in ways that we
+[06:40] know are going to lead to pulling more
+[06:42] relevant chunks from the knowledge base.
+[06:43] And so we define the instructions for
+[06:45] how to improve the precision by adding
+[06:48] more relevant details. Obviously, the
+[06:50] trade-off here is that it's going to be
+[06:51] slower because we have an extra-l large
+[06:53] language model call for every single
+[06:55] search that we perform. And another
+[06:57] simple and kind of similar rag strategy
+[07:00] is multi-query rag. So instead of using
+[07:02] a large language model to expand upon
+[07:04] one query, we're using an LLM to
+[07:06] generate multiple different variants and
+[07:08] then sending them into our search in
+[07:11] parallel. And so it gives us more
+[07:13] comprehensive coverage obviously at the
+[07:15] cost of having an LLM call before each
+[07:17] search again and then more database
+[07:19] queries overall. And so here is a quick
+[07:21] code example. Now on to contextaware
+[07:24] chunking. This one's a little bit
+[07:25] different because up until this point,
+[07:27] we've only been talking about strategies
+[07:28] for the query process, but it's also
+[07:30] important to have solid strategies for
+[07:33] data preparation. And so, this is
+[07:35] speaking to how we split up our
+[07:37] documents to put in our knowledge base
+[07:39] because we definitely need to. If we
+[07:41] don't split our documents into
+[07:42] bite-sized pieces of information, then
+[07:44] our embeddings are inaccurate and our
+[07:46] agents are pulling way too much
+[07:47] information. But when we split, we want
+[07:49] to make sure that we maintain the
+[07:51] document structure. And so what we're
+[07:52] doing here is we're using an embedding
+[07:54] model to find the natural boundaries in
+[07:57] our document so that we can split and
+[07:59] it's going to be free and fast and we
+[08:00] will maintain our document structure.
+[08:02] It's obviously more complex than if
+[08:05] we're just doing like a split every
+[08:06] 1,000 characters or something like that,
+[08:08] but I find this to be very very worth
+[08:10] it. And dockling is a library that I use
+[08:13] in Python that makes it very easy to
+[08:15] implement hybrid chunking, which is a
+[08:16] form of contextaware chunking. I got a
+[08:19] video on that right here. Now, for
+[08:21] another chunking strategy, we have late
+[08:23] chunking. Full disclosure, this is the
+[08:25] only one that I haven't used myself.
+[08:27] It's also definitely the most
+[08:28] complicated, but I wanted to include it
+[08:30] here because I think that it is
+[08:31] fascinating. The idea here is that we
+[08:34] apply the embedding model onto the
+[08:35] document before we chunk it, unlike most
+[08:38] chunking strategies. And then we're
+[08:40] going to chunk up the token embeddings.
+[08:42] And so, what we get out of this is that
+[08:43] each of the chunks still maintain the
+[08:45] context of the rest of the document. So,
+[08:48] this obviously leads to maintaining full
+[08:50] document context better and it's
+[08:52] leveraging longer context embedding
+[08:54] models. Of course, the trade-off here is
+[08:56] it is a lot more complex. In fact, you
+[08:57] might even be thinking to yourself,
+[08:59] Cole, who wa this is insane. Like, what
+[09:01] are you even talking about here? Well,
+[09:02] just let me know if you want me to make
+[09:03] a video on late chunking specifically,
+[09:06] like I said, for any of these
+[09:07] strategies. Next, we have hierarchical
+[09:10] rag. And the idea here is that we have
+[09:11] different layers of our knowledge stored
+[09:14] in our database. We can have these
+[09:16] parent child chunk relationships and
+[09:18] generally we store these relationships
+[09:20] as metadata for all of our chunks. And
+[09:22] so we can search small to be very
+[09:24] precise, right? Like searching
+[09:26] individual paragraphs, but then we can
+[09:28] pull the entire document for a specific
+[09:30] chunk that we find. So we're balancing
+[09:32] precision, you know, searching small
+[09:34] with context, returning big. And you
+[09:36] could argue that hierarchical rag is
+[09:38] sort of a subset of a gentic rag. This
+[09:40] sounds very similar to what I was
+[09:42] showing you in Neon earlier. And going
+[09:44] back to neon really quick, I'll actually
+[09:46] show you this. Let's say that our search
+[09:47] finds this chunk right here. We can look
+[09:49] at the metadata and we can see that this
+[09:52] chunk came from this specific file. So
+[09:54] then we could go to the document
+[09:56] metadata table and pull the content of
+[09:58] that entire file. So for a system where
+[10:00] you wanted to do precise search, but
+[10:02] then look at larger sets of context,
+[10:04] like assuming your documents aren't too
+[10:05] big to read the whole thing, then this
+[10:07] is an awesome approach. which obviously
+[10:09] adds more complexibility and a little
+[10:10] bit of unpredictability like a gentic
+[10:12] rag, but this is a very powerful
+[10:14] strategy as well. Next is
+[10:16] self-reflective rag. After the last
+[10:18] couple, I just want to show you another
+[10:19] simple one again cuz all we have here is
+[10:21] a self-correcting search loop. So we
+[10:23] perform our initial search and then we
+[10:25] call upon a large language model given
+[10:27] the chunks and the question to produce
+[10:29] some kind of grade like maybe on a 1
+[10:31] through five scale and if it's less than
+[10:32] three for example then we're going to
+[10:34] call the rag tool again with a refined
+[10:36] search to try to get more relevant
+[10:38] chunks and so it's self-correcting just
+[10:40] at the cost of more LLM calls because
+[10:43] obviously after every search now we need
+[10:45] to call into a secondary LLM before
+[10:47] we're returning chunks to our agent and
+[10:49] then potentially retrying. Last but not
+[10:51] least, we have fine-tune embeddings. And
+[10:54] this applies to both embedding during
+[10:56] the query process and in the indexing
+[10:58] process. Because what you can do with
+[10:59] embedding models, just like large
+[11:01] language models, is fine-tune them on a
+[11:03] domain specific data set like for legal
+[11:05] or for medical. And from my research, 5
+[11:08] to 10% accuracy gains, you can make it
+[11:10] so smaller embedding models, even open
+[11:12] source ones, can outperform a larger,
+[11:14] more generic ones on your specific use
+[11:16] case. Now this requires a lot of data to
+[11:19] train and infrastructure ongoing
+[11:22] maintenance since it is your embedding
+[11:23] model. Now but this is a very powerful
+[11:26] use case when you have a data set that
+[11:28] you can use to train a model. For
+[11:30] example, you might have a use case where
+[11:31] you want the similarity to be based more
+[11:33] on the sentiment versus the semantic
+[11:36] similarity of the text. So for a
+[11:37] pre-trained embedding model, my order
+[11:39] was late is going to be similar to
+[11:41] shipping was fast, right? Because that's
+[11:42] both about the order itself versus the
+[11:45] individual items. But you can fine-tune
+[11:47] the embedding model to make it so that
+[11:49] my order was late is going to be most
+[11:52] like items are always sold out because
+[11:53] now it's based more on sentiment. You
+[11:55] can have a sentiment-based training set
+[11:57] to make your embedding model operate
+[11:59] like this instead. So there you go. That
+[12:02] is the rundown I have for you on all the
+[12:04] main rag strategies and their pros and
+[12:05] cons. And if you want to dive deeper
+[12:07] into any of them, again, check out this
+[12:08] repository. I've got all these examples
+[12:11] with pseudo code focusing on using
+[12:13] Postgress with PG vector because
+[12:15] especially with Neon that is my go-to
+[12:16] right now for my rag agents. And last
+[12:20] golden nugget that I'm going to leave
+[12:21] you with. If you want to focus on three
+[12:23] rag strategies to start because remember
+[12:25] I recommend combining three to five for
+[12:27] the most accurate use cases. I would
+[12:29] look at reranking agentic rag and
+[12:32] contextaware chunking. Like specifically
+[12:34] hybrid rag with dockling has been
+[12:36] killing it for me. That's my like super
+[12:37] tactical recommendation for you to end
+[12:40] things off. So with that, if you
+[12:42] appreciated this video, you're looking
+[12:43] forward to more things on AI agents and
+[12:45] rag, I'd really appreciate a like and a
+[12:47] subscribe. And with that, I will see you
+[12:49] in the next video.
