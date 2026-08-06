@@ -1,0 +1,28 @@
+[project]
+name = "khiops-rag-mcp"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Marko Babic", email = "marko.babic@orange.com" }
+]
+requires-python = ">=3.10"
+dependencies = [
+    "mcp[cli]>=2.0.0",
+    "mistralai>=2.9.1",
+    "python-dotenv>=1.2.2",
+    "qdrant-client>=1.19.0",
+    "sentence-transformers>=5.7.0",
+]
+
+[project.scripts]
+khiops-rag-mcp = "khiops_rag_mcp:main"
+
+[build-system]
+requires = ["uv_build>=0.10.11,<0.11.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
