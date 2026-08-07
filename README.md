@@ -167,3 +167,50 @@ python_lib_docs :
               
     \---old_doc_xx_xx_xxxx # # old version of doc
 ```
+
+## Serveur MCP
+
+### 1. Construire l'index (une seule fois, ou après mise à jour de la doc)
+
+```powershell
+uv run python scripts/build_index.py
+```
+
+Crawl → parse → chunk → embed → upsert dans Qdrant (stockage persistant local sous `storage/qdrant_data/`). À relancer si le contenu de `data/` change.
+
+### 2. Lancer le serveur
+
+```powershell
+uv run khiops-rag-mcp
+# équivalent :
+uv run python src/khiops_rag_mcp/mcp_server.py
+uv run python -m khiops_rag_mcp.mcp_server
+```
+
+Le serveur communique en `stdio` (JSON-RPC) : c'est un serveur MCP "local", pas un serveur web. Une fois lancé, il affiche `Serveur khiops-rag-mcp lancé, Ctrl+C pour l'arrêter.` (sur stderr) puis **rend la main uniquement à l'arrêt** (Ctrl+C) — il attend qu'un client MCP (VS Code, MCP Inspector, etc.) lui parle sur son entrée/sortie standard. C'est le comportement attendu, pas un blocage anormal.
+
+### 3. Tester le serveur
+
+**Option A — MCP Inspector (rapide, sans configurer d'éditeur) :**
+
+```powershell
+uv run mcp dev src/khiops_rag_mcp/mcp_server.py
+```
+
+Ouvre une interface web locale permettant d'appeler `search_khiops_concept` et `read_full_document` à la main et d'inspecter les réponses.
+
+**Option B — VS Code (usage réel) :** déclarer le serveur dans la configuration MCP de l'éditeur (ex: `.vscode/mcp.json`) avec une commande de type :
+
+```json
+{
+  "servers": {
+    "khiops-rag": {
+      "command": "uv",
+      "args": ["run", "khiops-rag-mcp"],
+      "cwd": "${workspaceFolder}"
+    }
+  }
+}
+```
+
+Les deux outils (`search_khiops_concept`, `read_full_document`) apparaissent alors dans le sélecteur d'outils du chat/agent.

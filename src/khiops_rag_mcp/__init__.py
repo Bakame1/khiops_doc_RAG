@@ -1,2 +1,4 @@
 def main() -> None:
-    print("Hello from khiops-rag-mcp!")
+    from khiops_rag_mcp.mcp_server import main as run_server
+
+    run_server()
