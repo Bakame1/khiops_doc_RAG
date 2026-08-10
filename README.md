@@ -1,5 +1,43 @@
 # RAG for Khiops documentation 
 
+## Comprendre le principe (RAG 101)
+
+Un LLM seul ne connaît pas la documentation Khiops (trop spécifique, trop récente, ou absente de ses données d'entraînement) : sans aide, il risque de répondre à côté ou d'inventer. Le **RAG (Retrieval-Augmented Generation)** consiste à aller chercher, avant de répondre, les passages de doc réellement pertinents pour la question posée, et à les fournir au LLM comme contexte. Il ne "devine" plus, il **cite** la vraie doc.
+
+Pour que cette recherche soit rapide et pertinente, toute la doc est préparée à l'avance (une seule fois, via `scripts/build_index.py`) selon ce pipeline :
+
+```mermaid
+flowchart LR
+    A["📂 Fichiers doc<br/>(.md / .rst / .py / .ipynb)"] --> B["1. Crawl<br/>lister les fichiers pertinents"]
+    B --> C["2. Parse<br/>extraire le texte brut"]
+    C --> D["3. Chunk<br/>découper en petits morceaux"]
+    D --> E["4. Embed<br/>texte → vecteur numérique"]
+    E --> F["5. Upsert<br/>stocker dans Qdrant"]
+```
+
+1. **Crawl** : on parcourt l'arborescence de `data/` et on ne garde que les dossiers/fichiers pertinents (doc Khiops, doc Python, exemples de code réels), en excluant explicitement le hors-périmètre (PDF, code interne, anciennes versions).
+2. **Parse** : chaque fichier gardé est converti en texte brut, selon son format (`.md`/`.rst`/`.py` lus tels quels, `.ipynb` où seules les cellules `markdown`/`code` sont extraites).
+3. **Chunk** : un fichier entier est trop long et trop hétérogène pour être utile tel quel à un modèle d'embeddings ou à un LLM. On le découpe donc en petits morceaux cohérents (par titre `#`/`##`, par fonction/classe pour le code), avec un léger chevauchement entre morceaux pour ne pas couper une idée en deux.
+4. **Embed** : chaque morceau de texte (chunk) est transformé en un **vecteur** (une liste de nombres, ex: 384 valeurs) qui représente son sens. Deux textes proches en signification auront des vecteurs proches, même s'ils n'utilisent pas les mêmes mots (et même dans des langues différentes, ici FR/EN).
+   - Concrètement, cette transformation est faite par un **modèle de réseau de neurones pré-entraîné** (ici `paraphrase-multilingual-MiniLM-L12-v2`, via la librairie `SentenceTransformers`), exécuté localement sur CPU — aucun appel à une API externe.
+   - Ce modèle a déjà appris, sur d'énormes quantités de texte, à repérer le sens d'une phrase indépendamment des mots exacts employés. Il convertit donc chaque chunk en un point dans un espace à 384 dimensions, où "distance courte entre deux points" = "sens proche".
+   - À la recherche, la question de l'utilisateur est passée par ce même modèle pour obtenir son propre vecteur, puis on calcule sa similarité (cosinus) avec tous les vecteurs stockés : les chunks les plus proches sont les plus pertinents.
+5. **Upsert dans Qdrant** : tous ces vecteurs (+ leurs métadonnées : fichier source, titre, type) sont stockés dans `Qdrant`, une base de données spécialisée dans la recherche par similarité de vecteurs, persistée localement dans `storage/qdrant_data/`.
+   - `Qdrant` est **open source**, et utilisé ici en **mode "embedded" / persistant local** (`QdrantClient(path=...)`) : ce n'est ni un serveur distant, ni un conteneur Docker, ni un appel réseau,  c'est une librairie Python qui lit/écrit directement des fichiers sur disque, un peu comme SQLite mais pour des vecteurs. Rien ne sort de la machine.
+   - Chaque chunk devient un **point** dans une **collection** nommée `khiops_docs` : un identifiant (UUID), son vecteur (384 valeurs), et un `payload` (le texte du chunk + `source_file`/`h1`/`h2`/`heading_path`/`type`). C'est ce que fait `QdrantProvider.upsert()`.
+   - À la recherche, `QdrantProvider.search()` appelle `client.query_points(query=<vecteur de la question>, limit=...)`. En interne, Qdrant compare ce vecteur à tous les vecteurs stockés via une similarité **cosinus** (configurée à la création de la collection), en s'appuyant sur un index **HNSW** (recherche approximative des plus proches voisins) pour rester rapide même avec des milliers de chunks. Il renvoie les `limit` points les plus proches, triés par score, avec leur `payload` d'origine.
+
+Une fois cet index construit, l'usage réel (via le serveur MCP) est symétrique : la question de l'utilisateur est vectorisée de la même façon, comparée aux vecteurs stockés dans Qdrant, et les chunks les plus proches (donc les plus pertinents) sont renvoyés au LLM comme contexte pour répondre.
+
+### Les deux outils MCP exposés au LLM
+
+Le serveur ne fait pas la synthèse finale lui-même : il fournit deux **outils** (tools) que le LLM (côté VS Code) décide d'appeler pendant la conversation — c'est ce qu'on appelle du **RAG agentique**.
+
+- **`search_khiops_concept(query, limit)`** : l'outil principal, celui décrit ci-dessus (embed la question → recherche Qdrant → renvoie les chunks + leurs métadonnées). C'est toujours le premier appelé.
+- **`read_full_document(filepath)`** : un outil de "zoom", utile quand un chunk seul est trop court pour répondre correctement (contexte tronqué, besoin de voir tout le fichier autour).
+
+Le 2e outil **dépend** du premier. Chaque résultat de `search_khiops_concept` transporte, dans ses métadonnées, le champ `source_file` (le chemin du fichier d'origine du chunk) ainsi que sa hiérarchie de titres (`heading_path`). C'est cette métadonnée que le LLM récupère et repasse en argument `filepath` à `read_full_document`. Il n'existe aucun autre moyen d'obtenir ce chemin. `read_full_document` n'a donc de sens qu'**après** un premier appel à `search_khiops_concept` (ou une connaissance préalable du chemin) ; il ne "devine" jamais un fichier, il ne fait que relire en entier un fichier déjà identifié comme pertinent.
+
 ## About the doc used...
 
 
@@ -214,3 +252,18 @@ Ouvre une interface web locale permettant d'appeler `search_khiops_concept` et `
 ```
 
 Les deux outils (`search_khiops_concept`, `read_full_document`) apparaissent alors dans le sélecteur d'outils du chat/agent.
+
+## Évaluer la qualité de la recherche (Recall@k, Precision@k, MRR)
+
+Construire le pipeline ne suffit pas à savoir s'il marche bien : il faut le mesurer. Pour ça, on utilise un petit jeu de questions dont on connaît déjà la bonne réponse ([evaluation/queries.json](evaluation/queries.json)), et on vérifie ce que `search_khiops_concept` retrouve réellement pour chacune ([scripts/evaluate_retrieval.py](scripts/evaluate_retrieval.py)).
+
+Trois métriques standards du domaine du **retrieval** (recherche documentaire) sont calculées, chacune répond à une question différente :
+
+- **Recall@k** — *"a-t-on trouvé le bon document ?"* : sur les `k` chunks renvoyés pour une question, quelle proportion des documents attendus a-t-on effectivement retrouvés ? Un Recall@10 de 1.0 signifie que le document attendu est bien quelque part dans les 10 premiers résultats. C'est la métrique **la plus critique** pour un RAG : si le bon document n'est même pas présent dans le contexte donné au LLM, celui-ci ne pourra jamais bien répondre — peu importe sa qualité par ailleurs.
+- **Hit rate** — *"pour combien de questions a-t-on au moins réussi ?"* : le pourcentage de requêtes pour lesquelles **au moins un** document attendu apparaît dans le top-k (succès binaire oui/non par requête, sans tenir compte du nombre exact de documents trouvés). C'est un résumé plus brutal et plus facile à lire que le Recall@k : "81.8%" veut dire directement "sur 22 questions test, 18 ont retrouvé le bon document, 4 ont complètement échoué". Ici les deux métriques sont très proches (0.818 vs 0.82) car la plupart des questions de test n'ont qu'un seul document attendu — dès qu'une question a plusieurs documents attendus, le Recall@k (qui compte la fraction trouvée) et le Hit rate (qui ne regarde que "au moins un") peuvent diverger.
+- **Precision@k** — *"parmi ce qu'on a renvoyé, combien est réellement utile ?"* : sur les `k` résultats renvoyés, quelle proportion appartient au(x) document(s) attendu(s) ? Une precision basse (ex: 0.20) n'est pas forcément un problème pour un RAG : le LLM reçoit 10 chunks pour construire sa réponse, avoir 8 chunks "hors-sujet" à côté du bon coûte un peu de contexte inutile mais n'empêche pas de répondre correctement, tant que le Recall reste bon.
+- **MRR (Mean Reciprocal Rank)** — *"à quelle position arrive la bonne réponse ?"* : la moyenne de `1 / rang du premier résultat pertinent`. Si le bon document est toujours en 1ère position, MRR = 1.0 (idéal) ; s'il arrive systématiquement en 10e position, MRR = 0.1. Cette métrique complète le Recall : deux recherches peuvent avoir le même Recall@10 (le bon doc est "quelque part" dans les 10), mais celle où il arrive en position 1 plutôt qu'en position 9 laisse moins de "bruit" à filtrer par le LLM.
+
+**Pourquoi ces trois-là plutôt que d'autres (F1, NDCG, accuracy...)** : ce sont les métriques standards pour évaluer un moteur de **recherche**, pas la qualité d'une réponse générée. Elles jugent uniquement si le MCP tool `search_khiops_concept` remonte les bons documents, ce qui correspond exactement à son rôle dans le projet. Elles ont aussi l'avantage d'être simples à interpréter et à construire à la main : un document est soit celui attendu, soit non (pertinence binaire). Des métriques comme NDCG demandent en plus de noter chaque résultat avec un score de pertinence gradué (ex: 0 à 5), ce qui aurait rendu `evaluation/queries.json` bien plus coûteux à constituer sans bénéfice évident ici.
+
+Résultats actuels (22 requêtes, k=10) : **hit rate 81.8%**, Recall@10 moyen 0.82, Precision@10 moyen 0.20, MRR 0.47 — détail des échecs et pistes d'amélioration dans [specifications.md](.github/agents/specifications.md).

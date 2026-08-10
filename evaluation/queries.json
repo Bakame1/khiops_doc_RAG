@@ -1,0 +1,118 @@
+[
+  {
+    "id": "q01",
+    "query": "Comment installer la librairie Khiops avec pip ?",
+    "expected_source_files": ["khiops_docs/actual_doc/setup/pip.md"]
+  },
+  {
+    "id": "q02",
+    "query": "Install the Khiops library using conda",
+    "expected_source_files": ["khiops_docs/actual_doc/setup/conda.md"]
+  },
+  {
+    "id": "q03",
+    "query": "Qu'est-ce que le co-clustering dans Khiops ?",
+    "expected_source_files": ["khiops_docs/actual_doc/learn/coclustering.md"]
+  },
+  {
+    "id": "q04",
+    "query": "What is Optimal Encoding in Khiops preprocessing?",
+    "expected_source_files": ["khiops_docs/actual_doc/learn/preprocessing.md"]
+  },
+  {
+    "id": "q05",
+    "query": "Comment Khiops s'adapte-t-il aux gros volumes de données et au matériel limité ?",
+    "expected_source_files": ["khiops_docs/actual_doc/learn/hardware_adaptation.md"]
+  },
+  {
+    "id": "q06",
+    "query": "Parsimonious model selection and training in Khiops",
+    "expected_source_files": ["khiops_docs/actual_doc/learn/learning_models.md"]
+  },
+  {
+    "id": "q07",
+    "query": "MODL Bayesian formalism for data preparation",
+    "expected_source_files": ["khiops_docs/actual_doc/learn/modl.md"]
+  },
+  {
+    "id": "q08",
+    "query": "Qu'est-ce qui rend Khiops différent des autres outils de machine learning ?",
+    "expected_source_files": ["khiops_docs/actual_doc/learn/understand.md"]
+  },
+  {
+    "id": "q09",
+    "query": "Comment lancer Khiops avec Docker ?",
+    "expected_source_files": ["khiops_docs/actual_doc/tutorials/docker.md"]
+  },
+  {
+    "id": "q10",
+    "query": "Distributed execution of Khiops with Kubernetes",
+    "expected_source_files": ["khiops_docs/actual_doc/tutorials/k8s.md"]
+  },
+  {
+    "id": "q11",
+    "query": "Getting started tutorial for Khiops beginners",
+    "expected_source_files": ["khiops_docs/actual_doc/tutorials/introduction.md"]
+  },
+  {
+    "id": "q12",
+    "query": "Real-time scoring deployment with the Khiops Native Interface",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/tutorials/kni.md",
+      "khiops_docs/actual_doc/setup/kni.md"
+    ]
+  },
+  {
+    "id": "q13",
+    "query": "Star schema and snowflake schema for multi-table learning",
+    "expected_source_files": ["python_lib_docs/actual_doc/doc/multi_table_primer.rst"]
+  },
+  {
+    "id": "q14",
+    "query": "Comment structurer un dictionnaire multi-tables Khiops avec des tables secondaires ?",
+    "expected_source_files": ["khiops_docs/actual_doc/tutorials/kdic_multi_table.md"]
+  },
+  {
+    "id": "q15",
+    "query": "Signature complète et paramètres de la fonction train_predictor en Python",
+    "expected_source_files": ["python_lib_docs/actual_doc/doc/samples/samples.rst"]
+  },
+  {
+    "id": "q16",
+    "query": "How to train a classifier predictor model with the Khiops Python API",
+    "expected_source_files": ["python_lib_docs/actual_doc/doc/samples/samples.rst"]
+  },
+  {
+    "id": "q17",
+    "query": "Common parameters log_file_path trace stdout_file_path stderr_file_path",
+    "expected_source_files": ["python_lib_docs/actual_doc/doc/notes.rst"]
+  },
+  {
+    "id": "q18",
+    "query": "Table rules syntax in a Khiops dictionary file",
+    "expected_source_files": ["khiops_docs/actual_doc/kdic/table-rules.md"]
+  },
+  {
+    "id": "q19",
+    "query": "Block and sparse data rules in dictionary variables",
+    "expected_source_files": ["khiops_docs/actual_doc/kdic/intro-block.md"]
+  },
+  {
+    "id": "q20",
+    "query": "Technical structures used in Khiops dictionaries",
+    "expected_source_files": ["khiops_docs/actual_doc/kdic/structures-introduction.md"]
+  },
+  {
+    "id": "q21",
+    "query": "Interface de visualisation graphique de Khiops (application desktop)",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/ui-docs/visualization.md",
+      "khiops_docs/actual_doc/setup/visualization.md"
+    ]
+  },
+  {
+    "id": "q22",
+    "query": "Coclustering results and quick start in the Khiops GUI application",
+    "expected_source_files": ["khiops_docs/actual_doc/ui-docs/coclustering.md"]
+  }
+]

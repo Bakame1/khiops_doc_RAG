@@ -71,11 +71,22 @@ Implémentation : [mcp_server.py](../../src/khiops_rag_mcp/mcp_server.py). Le SD
 
 **6. Évaluation du RAG (non prioritaire, à faire en fin de projet)**
 
-* [ ] Constituer un petit jeu de questions/réponses de référence sur le domaine Khiops (query -> chunk(s)/document(s) attendus).
-* [ ] Mesurer les métriques de retrieval standards (ex: Recall@k, Precision@k, MRR) sur ce jeu de référence pour valider la pertinence de `search_khiops_concept`.
-* [ ] Priorité basse : cette étape intervient une fois l'ingestion, le chunking, le vector store et le serveur MCP validés fonctionnellement.
+* [x] Constituer un petit jeu de questions/réponses de référence sur le domaine Khiops (query -> chunk(s)/document(s) attendus).
+* [x] Mesurer les métriques de retrieval standards (ex: Recall@k, Precision@k, MRR) sur ce jeu de référence pour valider la pertinence de `search_khiops_concept`.
+* [x] Priorité basse : cette étape intervient une fois l'ingestion, le chunking, le vector store et le serveur MCP validés fonctionnellement.
 
+Implémentation : [evaluation/queries.json](../../evaluation/queries.json) (22 requêtes de référence, FR/EN mélangées, couvrant `kdic`/`learn`/`setup`/`tutorials`/`ui-docs` et `python_lib_docs` doc/samples, avec `expected_source_files` par requête) + [scripts/evaluate_retrieval.py](../../scripts/evaluate_retrieval.py) (interroge `QdrantProvider` directement, sans passer par le protocole MCP, et calcule Recall@10, Precision@10, MRR).
+
+Résultats (10/08/2026, k=10, 22 requêtes) : **hit rate 81.8%** (≥1 doc attendu retrouvé), Recall@10 moyen 0.82, Precision@10 moyen 0.20 (attendu : chaque document pertinent n'occupe que 1-2 chunks parmi les 10 renvoyés), MRR 0.47. 4 échecs identifiés (aucun doc attendu dans le top-10) :
+- `q03`/`q18` : des fichiers au titre très proche existent dans le corpus (`coclustering.md` vs `coclustering_indi_var.md` ; `table-rules.md` vs `table-management-rules.md`/`table-block-rules.md`/`table-partition-rules.md`) et se disputent probablement les positions du top-10 avec le fichier strictement attendu.
+- `q15` vs `q16` : même besoin (signature de `train_predictor`) formulé en FR (rang 4, succès) vs en EN (échec) — sensibilité à la formulation plus qu'à la langue en tant que telle.
+- `q05` : la paraphrase FR ne matche pas bien le contenu technique de `hardware_adaptation.md`.
+
+Pas de correctif appliqué à ce stade (priorité basse, cf. item ci-dessus) : ces échecs sont documentés comme pistes d'amélioration futures (ex: re-ranking par cross-encoder sur le top-k, cf. section 7) plutôt que corrigés immédiatement.
 
 **7. Améliorations futures (hors périmètre actuel)**
 
+* [ ] Re-ranking des résultats de `search_khiops_concept` par cross-encoder sur le top-k (ex: top 20) avant de renvoyer les `limit` meilleurs au LLM, pour améliorer la précision sur les requêtes où plusieurs documents à titres proches se disputent le classement (cf. échecs `q03`/`q18`/`q16` de l'évaluation Module 6).
 * [ ] PDF scientifiques (`data/khiops_docs/actual_doc/papers/`) : décision confirmée le 06/08/2026 de **ne pas les ingérer** dans la v1. Raisons : contenu probablement redondant avec les résumés vulgarisés déjà présents dans `learn/*.md`, et coût technique disproportionné (parseur PDF supplémentaire, texte bruité — colonnes/formules/notes de bas de page — dégradant la qualité du chunking sémantique). À reconsidérer uniquement si des lacunes concrètes apparaissent sur des questions théoriques pointues non couvertes par `learn/`.
+
+* [ ] Changer de mode de transport, StreamableHTTP, d'abord en localhost peut etre.
