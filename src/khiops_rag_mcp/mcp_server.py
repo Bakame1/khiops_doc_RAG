@@ -52,7 +52,17 @@ def _resolve_safe_path(filepath: str) -> Path:
 
 @mcp.tool()
 def search_khiops_concept(query: str, limit: int = 5) -> str:
-    """Recherche sémantique dans la documentation Khiops (FR/EN) et retourne les chunks pertinents."""
+    """Recherche sémantique (FR/EN) dans la documentation et les exemples de code Khiops.
+
+    À utiliser en premier pour toute question sur Khiops (concepts théoriques, règles de
+    dictionnaire .kdic, API Python, interface graphique). Retourne jusqu'à `limit` chunks
+    pertinents, chacun avec son `source_file`, sa hiérarchie de titres et un score de similarité.
+
+    Si les résultats ne conviennent pas, reformule la requête (mots-clés différents, ou essaie
+    l'anglais plutôt que le français) plutôt que de répéter une requête quasi identique. Si un
+    chunk semble pertinent mais tronqué ou insuffisant pour répondre, utilise `read_full_document`
+    avec le `source_file` de ce résultat pour lire le fichier en entier.
+    """
     query_embedding = embed_text(query)
     results = _get_provider().search(query_embedding, limit=limit)
 
@@ -72,7 +82,13 @@ def search_khiops_concept(query: str, limit: int = 5) -> str:
 
 @mcp.tool()
 def read_full_document(filepath: str) -> str:
-    """Retourne le contenu intégral d'un fichier source (chemin `source_file` issu d'un chunk)."""
+    """Retourne le contenu intégral d'un fichier source de la documentation Khiops.
+
+    Le paramètre `filepath` doit être la valeur `source_file` renvoyée par un résultat précédent
+    de `search_khiops_concept`. Ne jamais deviner ou construire un chemin à la main. À utiliser
+    uniquement quand un chunk de `search_khiops_concept` ne fournit pas assez de contexte pour
+    répondre correctement (ex: signature de fonction coupée, exemple de code incomplet).
+    """
     try:
         resolved = _resolve_safe_path(filepath)
     except (ValueError, FileNotFoundError) as exc:

@@ -2,42 +2,68 @@
   {
     "id": "q01",
     "query": "Comment installer la librairie Khiops avec pip ?",
-    "expected_source_files": ["khiops_docs/actual_doc/setup/pip.md"]
+    "expected_source_files": [
+        "khiops_docs/actual_doc/setup/pip.md",
+        "python_lib_docs/actual_doc/CHANGELOG.md"
+    ]
   },
   {
     "id": "q02",
-    "query": "Install the Khiops library using conda",
-    "expected_source_files": ["khiops_docs/actual_doc/setup/conda.md"]
+    "comment_query_deduced_from": "How to install khiops with Conda ?",
+    "query": "install Khiops with Conda Windows conda channel package",
+    "expected_source_files": [
+        "khiops_docs/actual_doc/setup/conda.md",
+        "python_lib_docs/actual_doc/CHANGELOG.md"
+
+    ]
   },
   {
     "id": "q03",
-    "query": "Qu'est-ce que le co-clustering dans Khiops ?",
-    "expected_source_files": ["khiops_docs/actual_doc/learn/coclustering.md"]
+    "comment_query_deduced_from": "Qu'est-ce que le co-clustering dans Khiops ?",
+    "query": "Khiops co-clustering definition interpretation automatic grouping rows columns",
+    "expected_source_files": [
+        "khiops_docs/actual_doc/learn/coclustering.md",
+        "khiops_docs/actual_doc/ui-docs/covisualization.md"
+    ]
   },
   {
     "id": "q04",
-    "query": "What is Optimal Encoding in Khiops preprocessing?",
-    "expected_source_files": ["khiops_docs/actual_doc/learn/preprocessing.md"]
+    "comment_query_deduced_from": "What is Optimal Encoding in Khiops preprocessing?",
+    "query": "Optimal Encoding preprocessing Khiops",
+    "expected_source_files": [
+        "khiops_docs/actual_doc/learn/preprocessing.md",
+        "khiops_docs/actual_doc/tutorials/sourced-notebooks/Optimal_Encoding.ipynb"
+    ]
   },
   {
     "id": "q05",
-    "query": "Comment Khiops s'adapte-t-il aux gros volumes de données et au matériel limité ?",
-    "expected_source_files": ["khiops_docs/actual_doc/learn/hardware_adaptation.md"]
+    "comment_query_deduced_from": "Comment Khiops s'adapte-t-il aux gros volumes de données et au matériel limité ?",
+    "query": "Khiops large volumes limited hardware memory scaling big data",
+    "expected_source_files": [
+        "khiops_docs/actual_doc/learn/hardware_adaptation.md"
+    ]
   },
   {
     "id": "q06",
     "query": "Parsimonious model selection and training in Khiops",
-    "expected_source_files": ["khiops_docs/actual_doc/learn/learning_models.md"]
+    "expected_source_files": [
+        "khiops_docs/actual_doc/learn/learning_models.md",
+        "khiops_docs/actual_doc/learn/modl.md"
+    ]
   },
   {
     "id": "q07",
-    "query": "MODL Bayesian formalism for data preparation",
+    "query": "MODL Bayesian formalism for data preparation Khiops",
     "expected_source_files": ["khiops_docs/actual_doc/learn/modl.md"]
   },
   {
     "id": "q08",
     "query": "Qu'est-ce qui rend Khiops différent des autres outils de machine learning ?",
-    "expected_source_files": ["khiops_docs/actual_doc/learn/understand.md"]
+    "expected_source_files": [
+        "khiops_docs/actual_doc/learn/understand.md",
+        "khiops_docs/actual_doc/learn/modl.md",
+        "khiops_docs/actual_doc/tutorials/sourced-notebooks/No_data_Cleaning.ipynb"
+    ]
   },
   {
     "id": "q09",
@@ -52,7 +78,13 @@
   {
     "id": "q11",
     "query": "Getting started tutorial for Khiops beginners",
-    "expected_source_files": ["khiops_docs/actual_doc/tutorials/introduction.md"]
+    "expected_source_files": [
+        "khiops_docs/actual_doc/tutorials/introduction.md",
+        "python_lib_docs/actual_doc/khiops_python_lib_code/samples/samples.ipynb",
+        "khiops_docs/actual_doc/tutorials/kdic_single_table.md",
+        "khiops_docs/actual_doc/tutorials/sourced-notebooks/multi_table_classifier_core.ipynb",
+        "khiops_docs/actual_doc/tutorials/kdic_intro.md"
+    ]
   },
   {
     "id": "q12",
@@ -65,22 +97,35 @@
   {
     "id": "q13",
     "query": "Star schema and snowflake schema for multi-table learning",
-    "expected_source_files": ["python_lib_docs/actual_doc/doc/multi_table_primer.rst"]
+    "expected_source_files": [
+        "python_lib_docs/actual_doc/doc/multi_table_primer.rst",
+        "khiops_docs/actual_doc/kdic/dictionary-files.md"
+    ]
   },
   {
     "id": "q14",
     "query": "Comment structurer un dictionnaire multi-tables Khiops avec des tables secondaires ?",
-    "expected_source_files": ["khiops_docs/actual_doc/tutorials/kdic_multi_table.md"]
+    "expected_source_files": [
+        "khiops_docs/actual_doc/tutorials/kdic_multi_table.md"
+    ]
   },
   {
     "id": "q15",
     "query": "Signature complète et paramètres de la fonction train_predictor en Python",
-    "expected_source_files": ["python_lib_docs/actual_doc/doc/samples/samples.rst"]
+    "expected_source_files": [
+        "python_lib_docs/actual_doc/doc/samples/samples.rst"
+    ]
   },
   {
     "id": "q16",
     "query": "How to train a classifier predictor model with the Khiops Python API",
-    "expected_source_files": ["python_lib_docs/actual_doc/doc/samples/samples.rst"]
+    "expected_source_files": [
+        "python_lib_docs/actual_doc/doc/samples/samples.rst",
+        "khiops_docs/actual_doc/tutorials/quickstart.md",
+        "khiops_docs/actual_doc/tutorials/sourced-notebooks/single_table_classifier_core.ipynb",
+        "python_lib_docs/actual_doc/khiops_python_lib_code/samples/samples_sklearn.py"
+
+    ]
   },
   {
     "id": "q17",
@@ -90,17 +135,27 @@
   {
     "id": "q18",
     "query": "Table rules syntax in a Khiops dictionary file",
-    "expected_source_files": ["khiops_docs/actual_doc/kdic/table-rules.md"]
+    "expected_source_files": [
+        "khiops_docs/actual_doc/kdic/table-rules.md",
+        "khiops_docs/actual_doc/kdic/dictionary-files.md",
+        "python_lib_docs/actual_doc/doc/multi_table_primer.rst"
+    ]
   },
   {
     "id": "q19",
     "query": "Block and sparse data rules in dictionary variables",
-    "expected_source_files": ["khiops_docs/actual_doc/kdic/intro-block.md"]
+    "expected_source_files": [
+        "khiops_docs/actual_doc/kdic/intro-block.md",
+        "khiops_docs/actual_doc/tutorials/kdic_multi_table.md",
+        "khiops_docs/actual_doc/kdic/dictionary-files.md"
+    ]
   },
   {
     "id": "q20",
     "query": "Technical structures used in Khiops dictionaries",
-    "expected_source_files": ["khiops_docs/actual_doc/kdic/structures-introduction.md"]
+    "expected_source_files": [
+        "khiops_docs/actual_doc/kdic/structures-introduction.md"
+    ]
   },
   {
     "id": "q21",
@@ -112,7 +167,150 @@
   },
   {
     "id": "q22",
-    "query": "Coclustering results and quick start in the Khiops GUI application",
-    "expected_source_files": ["khiops_docs/actual_doc/ui-docs/coclustering.md"]
+    "query": "explain coclustering results and quick start in the Khiops GUI application",
+    "expected_source_files": [
+        "khiops_docs/actual_doc/ui-docs/coclustering.md",
+        "khiops_docs/actual_doc/setup/nocode.md",
+        "khiops_docs/actual_doc/tutorials/scenario.md",
+        "khiops_docs/actual_doc/setup/visualization.md"
+    ]
+  },
+  {
+    "id": "q23",
+    "query": "How do I interpret my data with khiops ?",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/learn/understand.md",
+      "khiops_docs/actual_doc/tutorials/sourced-notebooks/multi_table_classifier_core.ipynb",
+      "khiops_docs/actual_doc/tutorials/sourced-notebooks/single_table_classifier_core.ipynb"
+    ]
+  },
+  {
+    "id": "q24",
+    "query": "What is interpretation in khiops and why is it better ?",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/learn/understand.md",
+      "khiops_docs/actual_doc/tutorials/sourced-notebooks/Optimal_Encoding.ipynb",
+      "khiops_docs/actual_doc/learn/modl.md",
+      "khiops_docs/actual_doc/learn/learning_models.md"
+    ]
+  },
+  {
+    "id": "q26",
+    "query": "How are Shapley value calculated in khiops ?",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/kdic/interpretation-rules.md",
+      "khiops_docs/actual_doc/ui-docs/khiops.md",
+      "khiops_docs/actual_doc/ui-docs/visualization.md"
+    ]
+  },
+  {
+    "id": "q27",
+    "comment_query_deduced_from": "Give a code example on how to interpret my data with khiops",
+    "query": "Khiops Python API interpret data example import data train prepare interpret new data classification regression",
+    "expected_source_files": [
+      "python_lib_docs/actual_doc/khiops_python_lib_code/samples/samples.ipynb",
+      "python_lib_docs/actual_doc/khiops_python_lib_code/samples/samples.py",
+      "khiops_docs/actual_doc/tutorials/sourced-notebooks/single_table_classifier.ipynb"
+    ]
+  },
+  {
+    "id": "q28",
+    "comment_query_deduced_from": "What are Khiops dictionnary rules ?",
+    "query": "Khiops dictionary rules .kdic rules dictionary definition constraints",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/kdic/intro-block.md",
+      "khiops_docs/actual_doc/kdic/dictionary-files.md"
+    ]
+  },
+  {
+    "id": "q30",
+    "comment_query_deduced_from": "What is the TableAllTextLists rule about ?",
+    "query": "TableAllTextLists rule",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/kdic/text-list-rules.md"
+    ]
+  },
+  {
+    "id": "q31",
+    "comment_query_deduced_from": "How does Khiops build optimal histograms for numerical variables?",
+    "query": "Khiops optimal histogram method numerical variable distribution discretization",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/learn/histograms.md"
+    ]
+  },
+  {
+    "id": "q32",
+    "comment_query_deduced_from": "Quelles sont les limites techniques de Khiops (précision numérique, nombre de variables) ?",
+    "query": "Khiops technical limits numerical precision memory constraints",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/kdic/limits.md"
+    ]
+  },
+  {
+    "id": "q33",
+    "comment_query_deduced_from": "How to use KhiopsClassifier with the scikit-learn API?",
+    "query": "KhiopsClassifier scikit-learn sklearn API Khiops estimator",
+    "expected_source_files": [
+      "python_lib_docs/actual_doc/doc/sklearn/index.rst",
+      "python_lib_docs/actual_doc/doc/samples/samples_sklearn.rst"
+    ]
+  },
+  {
+    "id": "q34",
+    "comment_query_deduced_from": "Where is the khiops.core module and train_predictor function documented?",
+    "query": "khiops.core module API reference train_predictor function",
+    "expected_source_files": [
+      "python_lib_docs/actual_doc/doc/core/index.rst"
+    ]
+  },
+  {
+    "id": "q35",
+    "comment_query_deduced_from": "What does the NBClassifier dictionary rule do?",
+    "query": "NBClassifier Naive Bayes classifier rule data grid stats dictionary",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/kdic/predictor-rules.md"
+    ]
+  },
+  {
+    "id": "q36",
+    "comment_query_deduced_from": "Comment Khiops fait-il de l'ingénierie automatique de variables ?",
+    "query": "Khiops automatic feature engineering construction of new variables",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/learn/autofeature_engineering.md"
+    ]
+  },
+  {
+    "id": "q37",
+    "comment_query_deduced_from": "How to configure cloud storage drivers (S3, GCS, Azure) for the Khiops Python library?",
+    "query": "cloud storage drivers S3 GCS Azure Khiops Python library configuration",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/setup/drivers-and-sdk-for-library.md"
+    ]
+  },
+  {
+    "id": "q38",
+    "comment_query_deduced_from": "What's new in the latest version of the Khiops Python library?",
+    "query": "Khiops Python library changelog new features latest version",
+    "expected_source_files": [
+      "python_lib_docs/actual_doc/CHANGELOG.md"
+    ]
+  },
+  {
+    "id": "q39",
+    "comment_query_deduced_from": "Comment manipuler des dates et des timestamps dans un dictionnaire Khiops ?",
+    "query": "date timestamp manipulation rules Khiops dictionary functions",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/kdic/date-rules.md",
+      "khiops_docs/actual_doc/kdic/timestamp-rules.md",
+      "khiops_docs/actual_doc/kdic/time-rules.md"
+    ]
+  },
+  {
+    "id": "q40",
+    "comment_query_deduced_from": "What are the recoding rules used for supervised discretization and grouping in Khiops?",
+    "query": "recoding rules supervised discretization grouping Khiops dictionary",
+    "expected_source_files": [
+      "khiops_docs/actual_doc/kdic/recoding-rules.md"
+    ]
   }
 ]

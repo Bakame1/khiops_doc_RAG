@@ -257,9 +257,24 @@ Les deux outils (`search_khiops_concept`, `read_full_document`) apparaissent alo
 
 Construire le pipeline ne suffit pas à savoir s'il marche bien : il faut le mesurer. Pour ça, on utilise un petit jeu de questions dont on connaît déjà la bonne réponse ([evaluation/queries.json](evaluation/queries.json)), et on vérifie ce que `search_khiops_concept` retrouve réellement pour chacune ([scripts/evaluate_retrieval.py](scripts/evaluate_retrieval.py)).
 
+### Lancer l'évaluation
+
+```powershell
+uv run python scripts/evaluate_retrieval.py
+```
+
+Attention, les embedings etant en local, il doivent d'abord etre rechargé, donc il faut attendre pas mal de temps(Plus de 1min au moins)
+
+Le script interroge directement `QdrantProvider` (sans passer par le protocole MCP, donc pas besoin que le serveur soit lancé), pour chaque requête de `evaluation/queries.json`. Il affiche un tableau détaillé par requête (rang du premier document attendu trouvé, Recall, Precision) suivi des métriques agrégées et de la liste des requêtes en échec complet. Nécessite que l'index soit déjà construit (`uv run python scripts/build_index.py`, cf. plus haut).
+
+Pour ajouter un cas de test : ajouter un objet `{"id": ..., "query": ..., "expected_source_files": [...]}` dans `evaluation/queries.json` (chemins relatifs à `data/`, à vérifier avec `Test-Path`) — pas besoin de toucher au script.
+
+### Comment lire les métriques
+
 Trois métriques standards du domaine du **retrieval** (recherche documentaire) sont calculées, chacune répond à une question différente :
 
 - **Recall@k** — *"a-t-on trouvé le bon document ?"* : sur les `k` chunks renvoyés pour une question, quelle proportion des documents attendus a-t-on effectivement retrouvés ? Un Recall@10 de 1.0 signifie que le document attendu est bien quelque part dans les 10 premiers résultats. C'est la métrique **la plus critique** pour un RAG : si le bon document n'est même pas présent dans le contexte donné au LLM, celui-ci ne pourra jamais bien répondre — peu importe sa qualité par ailleurs.
+  - ⚠️ Nuance : quand une requête liste **plusieurs** `expected_source_files` (ex: plusieurs pages qui répondraient toutes correctement), le Recall@k calcule une fraction (`trouvés / attendus`). Il peut donc rester bas même si le système a bien répondu, simplement parce que tous les documents "acceptables" n'ont pas été retrouvés en même temps. Pour ces requêtes-là, préférer le **Hit rate** et le **MRR** ci-dessous comme signal principal, et lire le Recall comme un indicateur secondaire de "couverture".
 - **Hit rate** — *"pour combien de questions a-t-on au moins réussi ?"* : le pourcentage de requêtes pour lesquelles **au moins un** document attendu apparaît dans le top-k (succès binaire oui/non par requête, sans tenir compte du nombre exact de documents trouvés). C'est un résumé plus brutal et plus facile à lire que le Recall@k : "81.8%" veut dire directement "sur 22 questions test, 18 ont retrouvé le bon document, 4 ont complètement échoué". Ici les deux métriques sont très proches (0.818 vs 0.82) car la plupart des questions de test n'ont qu'un seul document attendu — dès qu'une question a plusieurs documents attendus, le Recall@k (qui compte la fraction trouvée) et le Hit rate (qui ne regarde que "au moins un") peuvent diverger.
 - **Precision@k** — *"parmi ce qu'on a renvoyé, combien est réellement utile ?"* : sur les `k` résultats renvoyés, quelle proportion appartient au(x) document(s) attendu(s) ? Une precision basse (ex: 0.20) n'est pas forcément un problème pour un RAG : le LLM reçoit 10 chunks pour construire sa réponse, avoir 8 chunks "hors-sujet" à côté du bon coûte un peu de contexte inutile mais n'empêche pas de répondre correctement, tant que le Recall reste bon.
 - **MRR (Mean Reciprocal Rank)** — *"à quelle position arrive la bonne réponse ?"* : la moyenne de `1 / rang du premier résultat pertinent`. Si le bon document est toujours en 1ère position, MRR = 1.0 (idéal) ; s'il arrive systématiquement en 10e position, MRR = 0.1. Cette métrique complète le Recall : deux recherches peuvent avoir le même Recall@10 (le bon doc est "quelque part" dans les 10), mais celle où il arrive en position 1 plutôt qu'en position 9 laisse moins de "bruit" à filtrer par le LLM.
