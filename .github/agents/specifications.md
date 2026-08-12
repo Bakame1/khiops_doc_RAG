@@ -8,6 +8,7 @@ Développement d'un serveur Model Context Protocol (MCP) en Python, s'exécutant
 * **Langage & Serveur :** Python 3.10+ avec le SDK officiel `mcp`. Léger et standard.
 * **Base Vectorielle :** `Qdrant` (mode persistant local). Facile à prototyper, ne nécessite aucun conteneur externe.
 * **Vectorisation :** `SentenceTransformers` (modèle `paraphrase-multilingual-MiniLM-L12-v2`). Exécution locale, rapide sur CPU, aucun appel API externe. Modèle multilingue retenu car la documentation source est en anglais mais les requêtes utilisateur peuvent être posées en français ou en anglais (recherche cross-lingue FR/EN dans le même espace vectoriel).
+* **Recherche :** Hybride dense + BM25 (`fastembed`, extra officiel `qdrant-client`), fusionnée nativement par Qdrant (RRF par défaut). Le dense capture le sens (paraphrases, cross-lingue) ; le BM25 (sparse) garantit la couverture des termes techniques exacts (noms de fonctions/classes de l'API Python, identifiants de règles `.kdic`) que le dense seul peut sous-classer. Cf. Module 8.
 * **Parsing & Chunking :** Expressions régulières (`re`) et JSON natif. Aucune dépendance à LangChain pour maintenir un démarrage instantané et une empreinte mémoire minimale.
 * **Architecture logicielle :** Principes SOLID avec des Classes de Base Abstraites (ABC) pour garantir l'interchangeabilité de la base vectorielle et du fournisseur LLM.
 
@@ -84,9 +85,19 @@ Résultats (10/08/2026, k=10, 22 requêtes) : **hit rate 81.8%** (≥1 doc atten
 
 Pas de correctif appliqué à ce stade (priorité basse, cf. item ci-dessus) : ces échecs sont documentés comme pistes d'amélioration futures (ex: re-ranking par cross-encoder sur le top-k, cf. section 7) plutôt que corrigés immédiatement.
 
-**7. Améliorations futures (hors périmètre actuel)**
+Mise à jour (12/08/2026, jeu de référence étendu à 38 requêtes + recherche hybride, cf. Module 8) : hit rate 92.1% en dense seul (3 échecs : `q05`, `q33`, `q40`) → **97.4%** après passage en hybride dense+BM25 (`q05` et `q33` corrigés, cf. détail Module 8). Seul `q40` reste en échec — vocabulaire générique ML ("discretization"/"grouping"/"supervised") absent du corps technique de `kdic/recoding-rules.md`, ni le dense ni BM25 ne comblent ce trou lexical/sémantique.
 
-* [ ] Re-ranking des résultats de `search_khiops_concept` par cross-encoder sur le top-k (ex: top 20) avant de renvoyer les `limit` meilleurs au LLM, pour améliorer la précision sur les requêtes où plusieurs documents à titres proches se disputent le classement (cf. échecs `q03`/`q18`/`q16` de l'évaluation Module 6).
-* [ ] PDF scientifiques (`data/khiops_docs/actual_doc/papers/`) : décision confirmée le 06/08/2026 de **ne pas les ingérer** dans la v1. Raisons : contenu probablement redondant avec les résumés vulgarisés déjà présents dans `learn/*.md`, et coût technique disproportionné (parseur PDF supplémentaire, texte bruité — colonnes/formules/notes de bas de page — dégradant la qualité du chunking sémantique). À reconsidérer uniquement si des lacunes concrètes apparaissent sur des questions théoriques pointues non couvertes par `learn/`.
+**8. Recherche Hybride (Dense + BM25)**
+
+La recherche dense seule (Module 4) a un angle mort documenté par l'évaluation (Module 6) : un terme technique exact (`KhiopsClassifier`, `NBClassifier`...) peut apparaître mot pour mot dans un document sans que celui-ci remonte en tête, l'embedding privilégiant le sens global du texte à la correspondance exacte de mots-clés. La majorité des systèmes RAG modernes répondent à ça par une **recherche hybride**, combinant recherche dense (correspondances sémantiques) et recherche sparse/BM25 (couverture des termes techniques exacts) pour maximiser la probabilité de retrouver les passages pertinents.
+
+* [x] Recherche Hybride : Dense (existant) + BM25 (lexical, mots-clés exacts).
+* [x] Algorithme de fusion des deux classements.
+
+Implémentation : `fastembed` (extra officiel `qdrant-client[fastembed]`, modèle `Qdrant/bm25`) ajouté comme dépendance. Collection Qdrant migrée vers deux vecteurs nommés (`dense` + `bm25` avec `Modifier.IDF`) dans [qdrant_provider.py](../../src/khiops_rag_mcp/vectordb/qdrant_provider.py) ; `search()` utilise `client.query_points` avec deux `Prefetch` (dense, sparse) et une `FusionQuery`, fusion native à Qdrant (pas de RRF/DBSF réimplémenté à la main). Fusion configurable via `HYBRID_FUSION` (`.env`, défaut `rrf`) pour comparer empiriquement. Interface `VectorDBProvider.search()` étendue avec un paramètre `query_text` (nécessaire pour dériver le vecteur BM25 côté requête). Ré-indexation complète nécessaire (changement de schéma de collection, non rétrocompatible avec l'ancien index à vecteur unique non nommé). Détails pédagogiques et schéma dans le [README](../../README.md#recherche-hybride--dense--bm25).
+
+Comparaison RRF vs DBSF (12/08/2026, k=10, 38 requêtes) : hit rate identique (97.4% les deux), Precision@10 identique (0.36), Recall@10 légèrement supérieur en RRF (0.87 vs 0.85), MRR légèrement supérieur en DBSF (0.71 vs 0.68) — écarts dans la marge de bruit sur ce volume de requêtes. **RRF retenu par défaut** : standard de l'industrie (Elasticsearch, Weaviate...), ne fait aucune hypothèse sur la distribution des scores (pertinent ici vu la différence d'échelle entre cosinus `[0,1]` et BM25+IDF non borné), et performance mesurée équivalente à DBSF.
+
+**9. Améliorations futures (hors périmètre actuel)**
 
 * [ ] Changer de mode de transport, StreamableHTTP, d'abord en localhost peut etre.

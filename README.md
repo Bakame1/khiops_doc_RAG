@@ -29,6 +29,22 @@ flowchart LR
 
 Une fois cet index construit, l'usage réel (via le serveur MCP) est symétrique : la question de l'utilisateur est vectorisée de la même façon, comparée aux vecteurs stockés dans Qdrant, et les chunks les plus proches (donc les plus pertinents) sont renvoyés au LLM comme contexte pour répondre.
 
+### Recherche hybride : dense + BM25
+
+La recherche sémantique (embeddings) seule a un angle mort : un terme technique exact (ex: `KhiopsClassifier`, `NBClassifier`) peut apparaître mot pour mot dans un document sans que celui-ci remonte en tête, parce que l'embedding privilégie le "sens global" du texte plutôt que la correspondance exacte de mots-clés — c'est le compromis qu'on avait déjà identifié en choisissant le cosinus plutôt que TF-IDF.
+
+La majorité des systèmes RAG modernes combinent les deux approches sous la forme d'une **recherche hybride**, pour tirer parti de leurs complémentarités et maximiser la probabilité de retrouver les passages pertinents : la recherche **dense** capture les correspondances sémantiques, tandis que la recherche **sparse** (BM25) assure la couverture des termes techniques exacts. C'est exactement pour ça que chaque chunk stocke en réalité **deux** vecteurs dans Qdrant, pas un seul :
+
+- **Dense** (existant) : similarité cosinus sur les embeddings `SentenceTransformers`, capte le sens.
+- **BM25** (sparse, nouveau) : score lexical classique (fréquence des mots, pondérée par leur rareté dans le corpus), capte les correspondances exactes de mots-clés/identifiants. Généré par `fastembed` (modèle `Qdrant/bm25`), l'extra officiel du même `qdrant-client` déjà utilisé — pas une dépendance tierce.
+
+Les deux classements sont fusionnés **nativement par Qdrant** (pas de code de fusion écrit à la main) via son *Query API* : chaque recherche lance un `Prefetch` dense et un `Prefetch` sparse en parallèle, puis une `FusionQuery` combine les deux classements. Deux algorithmes de fusion sont supportés :
+
+- **RRF (Reciprocal Rank Fusion)**, retenu par défaut : ignore la valeur brute des scores, ne regarde que le **rang** de chaque document dans chaque classement (`1 / (60 + rang)`, sommé sur les deux listes). Un document bien classé par les deux signaux remonte en tête ; ignorer les scores bruts évite le problème de comparer des échelles incompatibles (cosinus borné `[0,1]` vs BM25 non borné).
+- **DBSF (Distribution-Based Score Fusion)** : normalise les scores de chaque liste par leur moyenne/écart-type avant de les sommer, conservant plus d'information de magnitude.
+
+Les deux ont été testés empiriquement sur les 38 requêtes de référence (même hit rate 97.4%, MRR légèrement meilleur en DBSF, Recall légèrement meilleur en RRF) — **RRF retenu par défaut** pour sa simplicité et son statut de standard de l'industrie. Configurable via `HYBRID_FUSION=rrf|dbsf` dans `.env`.
+
 ### Les deux outils MCP exposés au LLM
 
 Le serveur ne fait pas la synthèse finale lui-même : il fournit deux **outils** (tools) que le LLM (côté VS Code) décide d'appeler pendant la conversation — c'est ce qu'on appelle du **RAG agentique**.
@@ -281,4 +297,4 @@ Trois métriques standards du domaine du **retrieval** (recherche documentaire) 
 
 **Pourquoi ces trois-là plutôt que d'autres (F1, NDCG, accuracy...)** : ce sont les métriques standards pour évaluer un moteur de **recherche**, pas la qualité d'une réponse générée. Elles jugent uniquement si le MCP tool `search_khiops_concept` remonte les bons documents, ce qui correspond exactement à son rôle dans le projet. Elles ont aussi l'avantage d'être simples à interpréter et à construire à la main : un document est soit celui attendu, soit non (pertinence binaire). Des métriques comme NDCG demandent en plus de noter chaque résultat avec un score de pertinence gradué (ex: 0 à 5), ce qui aurait rendu `evaluation/queries.json` bien plus coûteux à constituer sans bénéfice évident ici.
 
-Résultats actuels (22 requêtes, k=10) : **hit rate 81.8%**, Recall@10 moyen 0.82, Precision@10 moyen 0.20, MRR 0.47 — détail des échecs et pistes d'amélioration dans [specifications.md](.github/agents/specifications.md).
+Résultats actuels (38 requêtes, k=10, recherche hybride dense+BM25 fusionnée en RRF, cf. [Recherche hybride](#recherche-hybride--dense--bm25) plus haut) : **hit rate 97.4%**, Recall@10 moyen 0.87, Precision@10 moyen 0.36, MRR 0.68 — détail des échecs et pistes d'amélioration dans [specifications.md](.github/agents/specifications.md).

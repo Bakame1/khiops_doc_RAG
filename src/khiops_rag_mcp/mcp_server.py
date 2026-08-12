@@ -64,7 +64,7 @@ def search_khiops_concept(query: str, limit: int = 5) -> str:
     avec le `source_file` de ce résultat pour lire le fichier en entier.
     """
     query_embedding = embed_text(query)
-    results = _get_provider().search(query_embedding, limit=limit)
+    results = _get_provider().search(query_embedding, query_text=query, limit=limit)
 
     if not results:
         return "Aucun résultat trouvé."

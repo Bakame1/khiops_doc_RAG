@@ -13,5 +13,9 @@ class VectorDBProvider(ABC):
         """Insère ou met à jour une liste de chunks (déjà vectorisés) dans la base."""
 
     @abstractmethod
-    def search(self, query_embedding: list[float], limit: int = 5) -> list[SearchResult]:
-        """Retourne les `limit` chunks les plus proches du vecteur de requête."""
+    def search(self, query_embedding: list[float], query_text: str, limit: int = 5) -> list[SearchResult]:
+        """Retourne les `limit` chunks les plus proches de la requête (recherche hybride dense + BM25).
+
+        `query_embedding` est le vecteur dense (déjà calculé, cf. `embeddings.py`) ; `query_text` est
+        le texte brut, nécessaire pour dériver le vecteur lexical (BM25) côté implémentation.
+        """

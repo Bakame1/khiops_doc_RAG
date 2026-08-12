@@ -8,7 +8,7 @@ Usage : uv run python scripts/evaluate_retrieval.py
 
 import json
 
-from khiops_rag_mcp.config import PROJECT_ROOT
+from khiops_rag_mcp.config import HYBRID_FUSION, PROJECT_ROOT
 from khiops_rag_mcp.embeddings import embed_text
 from khiops_rag_mcp.vectordb import QdrantProvider
 
@@ -22,7 +22,7 @@ def _load_queries() -> list[dict]:
 
 def _evaluate_query(provider: QdrantProvider, item: dict) -> dict:
     expected = set(item["expected_source_files"])
-    results = provider.search(embed_text(item["query"]), limit=TOP_K)
+    results = provider.search(embed_text(item["query"]), query_text=item["query"], limit=TOP_K)
     retrieved_files = [r.metadata.get("source_file") for r in results]
 
     hits = [f in expected for f in retrieved_files]
@@ -44,6 +44,7 @@ def main() -> None:
     provider = QdrantProvider()
     results = [_evaluate_query(provider, item) for item in queries]
 
+    print(f"Fusion : {HYBRID_FUSION}\n")
     print(f"{'ID':<5} {'Rang':<5} {'Recall':<8} {'Precision':<10} Query")
     for r in results:
         print(f"{r['id']:<5} {r['rank'] or '-':<5} {r['recall']:<8.2f} {r['precision']:<10.2f} {r['query'][:70]}")
