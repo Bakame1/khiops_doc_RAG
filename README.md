@@ -38,6 +38,50 @@ La majorité des systèmes RAG modernes combinent les deux approches sous la for
 - **Dense** (existant) : similarité cosinus sur les embeddings `SentenceTransformers`, capte le sens.
 - **BM25** (sparse, nouveau) : score lexical classique (fréquence des mots, pondérée par leur rareté dans le corpus), capte les correspondances exactes de mots-clés/identifiants. Généré par `fastembed` (modèle `Qdrant/bm25`), l'extra officiel du même `qdrant-client` déjà utilisé — pas une dépendance tierce.
 
+#### Comment les deux vecteurs sont stockés (à l'indexation)
+
+Les deux vecteurs n'ont pas du tout la même structure, et Qdrant les stocke/indexe donc différemment sous le capot, bien qu'ils appartiennent au même `Point` (un `Point` par chunk) :
+
+- **Vecteur dense** : un tableau **fixe** de 384 nombres flottants, toujours entièrement rempli (ex: `[0.023, -0.11, 0.087, ..., 0.004]`, 384 valeurs). Indexé par Qdrant via un graphe **HNSW** pour la recherche par similarité cosinus.
+- **Vecteur sparse (BM25)** : une paire de listes de **longueur variable**, `indices` (quels mots/tokens sont présents, sous forme d'identifiants numériques) et `values` (leur poids BM25 dans ce chunk précis). Sur un vocabulaire de dizaines de milliers de tokens possibles, un chunk n'en contient réellement qu'une poignée (souvent 50-150 pour un chunk de ~1000 caractères) — tout le reste est implicitement zéro et n'est **jamais stocké**. Exemple pour un chunk qui mentionne "KhiopsClassifier" : `indices=[91234, 5023, 1872, ...], values=[2.3, 0.8, 1.1, ...]`. Indexé par Qdrant via un **index inversé** (comme un moteur de recherche classique : token → liste des chunks qui le contiennent), pas par HNSW.
+
+Concrètement, dans [`QdrantProvider.upsert()`](../../src/khiops_rag_mcp/vectordb/qdrant_provider.py), chaque chunk produit **un seul `Point`** portant les deux vecteurs sous des noms distincts (`"dense"` et `"bm25"`) :
+
+```mermaid
+flowchart LR
+    C["Chunk (texte + métadonnées)"]
+    C --> DE["Encodage dense<br/>SentenceTransformers"]
+    C --> SE["Tokenisation BM25<br/>fastembed (Qdrant/bm25)"]
+
+    DE --> DV["vecteur dense<br/>[0.023, -0.11, ..., 0.004]<br/>384 valeurs, toujours pleines"]
+    SE --> SV["vecteur sparse<br/>indices=[91234, 5023, ...]<br/>values=[2.3, 0.8, ...]<br/>~50-150 valeurs non nulles"]
+
+    DV --> POINT["Un seul Point Qdrant<br/>id = UUID du chunk<br/>vector = { dense: ..., bm25: ... }<br/>payload = contenu + source_file/h1/h2/heading_path/type"]
+    SV --> POINT
+
+    POINT --> COLL["Collection 'khiops_docs'<br/>index HNSW (dense) + index inversé (bm25), en parallèle"]
+```
+
+L'`IDF` (poids des mots rares) n'est pas calculé une fois pour toutes à l'indexation : `Modifier.IDF` sur le vecteur `"bm25"` indique à Qdrant de le recalculer à partir des statistiques globales de la collection à chaque recherche — ce qui reste cohérent même si de nouveaux documents sont ajoutés plus tard sans réindexer tout l'existant.
+
+#### Comment fonctionne la recherche par index inversé
+
+C'est la structure des moteurs de recherche classiques (Lucene/Elasticsearch), et même de l'index papier à la fin d'un livre : au lieu de dire "ce chunk contient ces mots", on inverse la logique et on dit **"ce mot apparaît dans ces chunks"**. Pour chaque token du corpus, Qdrant garde une *posting list* : la liste des chunks qui le contiennent, avec son poids BM25 dans chacun.
+
+```text
+Token "khiopsclassifier" → [ (chunk_42, poids=2.3) ]                                   ← mot rare, 1 seul chunk
+Token "khiops"           → [ (chunk_7, 0.4), (chunk_42, 0.3), (chunk_91, 0.5), ... ]   ← mot fréquent, des centaines de chunks
+Token "api"               → [ (chunk_3, 0.1), (chunk_42, 0.2), ... ]                   ← très fréquent, poids faible (IDF bas)
+```
+
+Quand une requête arrive, elle est tokenisée exactement comme les chunks à l'indexation, puis pour chaque token de la requête, Qdrant :
+
+1. **Va chercher directement** la posting list de ce token — pas de scan de toute la collection. C'est la différence fondamentale avec HNSW : un vecteur dense a *toutes* ses dimensions non-nulles partout, donc il faut naviguer un graphe pour trouver les voisins ; un vecteur sparse permet de sauter directement aux chunks concernés via le token.
+2. **Cumule un score** pour chaque chunk trouvé : `poids_du_mot_dans_la_requête × poids_du_mot_dans_le_chunk`.
+3. Les chunks qui ne partagent **aucun** token avec la requête ne sont jamais touchés — ils restent implicitement à score 0.
+
+Sur `q33` (cf. [specifications.md](.github/agents/specifications.md)), le mot "khiopsclassifier" est rare (une poignée de chunks le contiennent) → IDF élevé → le chunk de `doc/sklearn/index.rst` reçoit un gros bonus de score dès qu'il partage ce mot exact avec la requête, alors qu'un mot très commun comme "api" ne différencie presque rien. C'est ce mécanisme qui a fait remonter ce document en tête avec BM25, alors que le dense seul le classait en fin de top-10.
+
 Les deux classements sont fusionnés **nativement par Qdrant** (pas de code de fusion écrit à la main) via son *Query API* : chaque recherche lance un `Prefetch` dense et un `Prefetch` sparse en parallèle, puis une `FusionQuery` combine les deux classements. Deux algorithmes de fusion sont supportés :
 
 - **RRF (Reciprocal Rank Fusion)**, retenu par défaut : ignore la valeur brute des scores, ne regarde que le **rang** de chaque document dans chaque classement (`1 / (60 + rang)`, sommé sur les deux listes). Un document bien classé par les deux signaux remonte en tête ; ignorer les scores bruts évite le problème de comparer des échelles incompatibles (cosinus borné `[0,1]` vs BM25 non borné).
