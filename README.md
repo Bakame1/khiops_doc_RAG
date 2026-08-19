@@ -54,7 +54,7 @@ flowchart LR
     DE --> DV["vecteur dense<br/>[0.023, -0.11, ..., 0.004]<br/>384 valeurs, toujours pleines"]
     SE --> SV["vecteur sparse<br/>indices=[91234, 5023, ...]<br/>values=[2.3, 0.8, ...]<br/>~50-150 valeurs non nulles"]
 
-    DV --> POINT["Un seul Point Qdrant<br/>id = UUID du chunk<br/>vector = { dense: ..., bm25: ... }<br/>payload = contenu + source_file/h1/h2/heading_path/type"]
+    DV --> POINT["Un seul Point Qdrant<br/>id = UUID du chunk<br/>vector : dense=..., bm25=...<br/>payload = contenu + source_file/h1/h2/heading_path/type"]
     SV --> POINT
 
     POINT --> COLL["Collection 'khiops_docs'<br/>index HNSW (dense) + index inversé (bm25), en parallèle"]
