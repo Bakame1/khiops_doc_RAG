@@ -94,6 +94,10 @@ les échelles de score du cosinus (borné entre 0 et 1) et du BM25 (non borné) 
 
 Arborescence complète et à jour de `data/` (dossiers/fichiers réellement ingérés vs exclus) : [doc/doc_structure.md](doc/doc_structure.md).
 
+## Attribution
+
+Ce projet indexe localement la documentation officielle de [Khiops](https://khiops.org/) (Orange), disponible sur [github.com/KhiopsML/khiops](https://github.com/KhiopsML/khiops) et distribuée sous licence [BSD 3-Clause-Clear](https://spdx.org/licenses/BSD-3-Clause-Clear.html). Cet index vectoriel est un usage dérivé strictement local (outil d'aide au développement, aucune republication de la doc) ; il ne remplace pas la documentation officielle, à consulter directement en cas de doute.
+
 ## Serveur MCP
 
 ### 1. Construire l'index (une seule fois, ou après mise à jour de la doc)
