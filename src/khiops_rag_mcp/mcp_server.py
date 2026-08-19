@@ -49,7 +49,7 @@ def _resolve_safe_path(filepath: str) -> Path:
         raise FileNotFoundError(f"fichier introuvable : {filepath!r}")
     return resolved
 
-
+################################ MCP TOOLS ################################
 @mcp.tool()
 def search_khiops_concept(query: str, limit: int = 5) -> str:
     """Recherche sémantique (FR/EN) dans la documentation et les exemples de code Khiops.
@@ -99,17 +99,14 @@ def read_full_document(filepath: str) -> str:
     if lang:
         return f"# {filepath}\n\n```{lang}\n{content}\n```"
     return f"# {filepath}\n\n{content}"
-
+################################################################################
 
 def main() -> None:
-    # stdout est réservé au protocole JSON-RPC MCP : tout message diagnostique va sur stderr.
-    # reconfigure() force l'UTF-8 quel que soit l'encodage console hérité (évite le mojibake sur
-    # les accents quand Windows spawn le process avec un code page différent, ex. cp1252).
+    # stdout est réservé au protocole JSON-RPC MCP, donc les logs vont sur stderr.
+    # reconfigure() force l'UTF-8 pour éviter le mojibake sous Windows (code page hérité).
     sys.stderr.reconfigure(encoding="utf-8")
     print("Serveur khiops-rag-mcp lancé, Ctrl+C pour l'arrêter.", file=sys.stderr, flush=True)
-    # Précharge le modèle d'embeddings en tâche de fond : les tools restent listables tout de
-    # suite ; un appel d'outil arrivant avant la fin attend simplement le verrou (pas de double
-    # chargement, cf. embeddings._get_model).
+    # Précharge le modèle en tâche de fond : les tools restent listables immédiatement.
     threading.Thread(target=preload_model, daemon=True).start()
     mcp.run(transport="stdio")
 

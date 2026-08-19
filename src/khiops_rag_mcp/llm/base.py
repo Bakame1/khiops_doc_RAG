@@ -1,4 +1,5 @@
 """Abstraction du fournisseur LLM (permet de basculer entre API cloud et modèle local)."""
+#TODO : pas encore implémenté
 
 from abc import ABC, abstractmethod
 

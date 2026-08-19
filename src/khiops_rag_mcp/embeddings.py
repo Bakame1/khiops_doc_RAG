@@ -8,8 +8,7 @@ from typing import TYPE_CHECKING
 
 from khiops_rag_mcp import config
 
-# Empêche huggingface_hub de vérifier une mise à jour du modèle à chaque démarrage (appels réseau
-# HEAD/GET vers huggingface.co) : on utilise uniquement le cache local rempli par build_index.py.
+# Bloque les vérifications réseau de huggingface_hub : on reste sur le cache local rempli par build_index.py.
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 if TYPE_CHECKING:
@@ -26,9 +25,7 @@ def _get_model() -> "SentenceTransformer":
     with _model_lock:
         # Un autre thread a pu terminer le chargement pendant qu'on attendait le verrou.
         if _model is None:
-            # Import différé : accélère la réponse au handshake `initialize` du serveur MCP (le
-            # premier appel à sentence_transformers/torch est lourd et ne doit pas bloquer le
-            # démarrage du process).
+            # Import différé pour ne pas ralentir le handshake `initialize` du serveur MCP.
             from sentence_transformers import SentenceTransformer
 
             print(

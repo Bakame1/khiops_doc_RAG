@@ -1,4 +1,4 @@
-"""Découpe générique par taille avec chevauchement, utilisée en repli sur une section trop longue."""
+"""Découpe générique par taille avec chevauchement, utilisée si besoin sur une section trop longue."""
 
 from khiops_rag_mcp.config import CHUNK_MAX_CHARS, CHUNK_OVERLAP_RATIO
 

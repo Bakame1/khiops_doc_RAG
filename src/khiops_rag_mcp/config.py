@@ -18,11 +18,11 @@ QDRANT_COLLECTION_NAME = "khiops_docs"
 EMBEDDING_MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2"
 EMBEDDING_DIMENSION = 384
 
-# Recherche hybride : score dense (embeddings) + score lexical BM25 (fastembed, officiel Qdrant),
-# combinés via un algorithme de fusion natif à Qdrant. "rrf" (Reciprocal Rank Fusion, standard de
-# l'industrie) ou "dbsf" (Distribution-Based Score Fusion, propre à Qdrant) — configurable pour
-# comparer les deux empiriquement via scripts/evaluate_retrieval.py.
+# Recherche hybride (dense + BM25, fusionnés nativement par Qdrant). Fusion : "rrf" ou "dbsf",
+# cf. README pour la comparaison.
 SPARSE_MODEL_NAME = "Qdrant/bm25"
+# fastembed utilise sinon le dossier Temp du système, qui n'est pas persistant.
+SPARSE_MODEL_CACHE_DIR = str(PROJECT_ROOT / "storage" / "fastembed_cache")
 HYBRID_FUSION = os.getenv("HYBRID_FUSION", "rrf")
 # Nombre de candidats remontés par chaque branche (dense, sparse) avant fusion, toujours >= limit.
 HYBRID_PREFETCH_LIMIT = 50

@@ -46,6 +46,7 @@ def main() -> None:
     _embed_chunks(chunks)
 
     provider = QdrantProvider()
+    provider.reset_collection()
     provider.upsert(chunks)
 
     elapsed = time.perf_counter() - start

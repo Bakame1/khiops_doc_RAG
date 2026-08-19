@@ -1,5 +1,4 @@
 """Modèles de données partagés (chunks issus de l'ingestion, résultats de recherche)."""
-
 from dataclasses import dataclass, field
 
 

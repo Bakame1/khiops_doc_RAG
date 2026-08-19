@@ -1,7 +1,7 @@
 [project]
 name = "khiops-rag-mcp"
 version = "0.1.0"
-description = "Add your description here"
+description = "Serveur MCP (stdio) exposant un RAG local sur la documentation Khiops."
 readme = "README.md"
 authors = [
     { name = "Marko Babic", email = "marko.babic@orange.com" }
@@ -26,3 +26,6 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.1.1",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

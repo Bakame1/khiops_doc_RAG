@@ -1,4 +1,5 @@
 """Fournisseur LLM basé sur l'API cloud gratuite Mistral (SDK officiel `mistralai`)."""
+#TODO : pas encore implémenté
 
 from mistralai.client import Mistral
 

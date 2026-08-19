@@ -1,4 +1,5 @@
 """Point d'entrée unique pour appeler un LLM, isolé du reste du code (cf. specifications.md)."""
+#TODO : pas encore implémenté
 
 from khiops_rag_mcp import config
 from khiops_rag_mcp.llm.base import LLMProvider

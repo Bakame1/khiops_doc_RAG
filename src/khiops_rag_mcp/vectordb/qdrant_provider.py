@@ -28,20 +28,33 @@ class QdrantProvider(VectorDBProvider):
         self._collection_name = collection_name
         self._fusion = models.Fusion(fusion)
         self._client = QdrantClient(path=storage_path)
-        # Modèle BM25 lexical (léger, pas de torch/GPU requis) : mêmes tokens utilisés à
-        # l'ingestion (upsert) et à la recherche (search), pour matcher les mots-clés exacts.
-        self._sparse_model = SparseTextEmbedding(model_name=config.SPARSE_MODEL_NAME)
+        # cache_dir explicite : fastembed utilise sinon le dossier Temp, qui n'est pas persistant.
+        self._sparse_model = SparseTextEmbedding(
+            model_name=config.SPARSE_MODEL_NAME, cache_dir=config.SPARSE_MODEL_CACHE_DIR
+        )
+        self._vectors_config = {
+            _DENSE_VECTOR_NAME: models.VectorParams(size=embedding_dimension, distance=models.Distance.COSINE)
+        }
+        self._sparse_vectors_config = {_SPARSE_VECTOR_NAME: models.SparseVectorParams(modifier=models.Modifier.IDF)}
 
         if not self._client.collection_exists(collection_name):
-            self._client.create_collection(
-                collection_name=collection_name,
-                vectors_config={
-                    _DENSE_VECTOR_NAME: models.VectorParams(size=embedding_dimension, distance=models.Distance.COSINE)
-                },
-                sparse_vectors_config={_SPARSE_VECTOR_NAME: models.SparseVectorParams(modifier=models.Modifier.IDF)},
-            )
+            self._create_collection()
+
+    def _create_collection(self) -> None:
+        self._client.create_collection(
+            collection_name=self._collection_name,
+            vectors_config=self._vectors_config,
+            sparse_vectors_config=self._sparse_vectors_config,
+        )
+
+    def reset_collection(self) -> None:
+        """Supprime puis recrée la collection (repart d'une base vide, sans doublons)."""
+        if self._client.collection_exists(self._collection_name):
+            self._client.delete_collection(self._collection_name)
+        self._create_collection()
 
     def upsert(self, chunks: list[Chunk]) -> None:
+        """Insère ou met à jour une liste de chunks (déjà vectorisés) dans la base."""
         sparse_vectors = list(self._sparse_model.embed([chunk.content for chunk in chunks]))
         points = [
             models.PointStruct(
@@ -59,6 +72,7 @@ class QdrantProvider(VectorDBProvider):
         self._client.upsert(collection_name=self._collection_name, points=points)
 
     def search(self, query_embedding: list[float], query_text: str, limit: int = 5) -> list[SearchResult]:
+        """Retourne les `limit` chunks les plus proches de la requête (recherche hybride dense + BM25)."""
         sparse_query = next(iter(self._sparse_model.embed([query_text])))
         prefetch_limit = max(config.HYBRID_PREFETCH_LIMIT, limit)
 

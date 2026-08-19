@@ -12,7 +12,7 @@ ALLOWED_EXTENSIONS = {".md", ".rst", ".py", ".ipynb"}
 INCLUDE_DIRS = [
     "khiops_docs/actual_doc/kdic",
     "khiops_docs/actual_doc/learn",
-    #"khiops_docs/actual_doc/papers", maybe to add later
+    # "khiops_docs/actual_doc/papers" exclu : PDF, cf. specifications.md.
     "khiops_docs/actual_doc/setup",
     "khiops_docs/actual_doc/tutorials",
     "khiops_docs/actual_doc/ui-docs",

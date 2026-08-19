@@ -1,4 +1,5 @@
 """Fournisseur LLM local (non implémenté). Réservé à une future intégration (ex: Ollama)."""
+#TODO : pas encore implémenté
 
 from khiops_rag_mcp.llm.base import LLMProvider
 
