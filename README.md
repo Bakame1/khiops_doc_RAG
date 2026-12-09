@@ -30,7 +30,3 @@ Toute la documentation détaillée est dans le **[Wiki](../../wikis/home)** :
 | [Évaluation](../../wikis/evaluation) | Recall@k, Precision@k, hit rate, MRR, jeu de 38 requêtes |
 | [Périmètre documentaire](../../wikis/perimetre-documentaire) | Ce qui est ingéré, ce qui est exclu |
 | [Installation](../../wikis/installation) | Prérequis, dépendances, modèles, variables d'env |
-
-## 📄 Licence
-
-_(à compléter)_
